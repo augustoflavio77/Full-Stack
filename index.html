@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista de Tarefas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilo personalizado para quando a tarefa estiver concluída */
+        .tarefa-concluida {
+            text-decoration: line-through;
+            opacity: 0.7;
+        }
+        
+        /* Efeito hover personalizado */
+        .tarefa-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Transição suave */
+        .tarefa-item {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-2xl">
+        <h1 class="text-3xl font-bold text-center text-blue-600 mb-8">Lista de Tarefas</h1>
+        
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex mb-4">
+                <input 
+                    type="text" 
+                    id="novaTarefa" 
+                    placeholder="Digite uma nova tarefa..." 
+                    class="flex-grow px-4 py-2 border border-gray-300 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                <button 
+                    id="btnAdicionar" 
+                    class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-r-lg transition duration-200"
+                >
+                    Adicionar
+                </button>
+            </div>
+            
+            <div class="flex justify-between mb-4">
+                <span id="contador" class="text-gray-600">0 tarefas</span>
+                <button 
+                    id="btnLimpar" 
+                    class="text-red-500 hover:text-red-700 text-sm font-medium"
+                >
+                    Limpar todas
+                </button>
+            </div>
+            
+            <ul id="listaTarefas" class="space-y-2">
+                <!-- As tarefas serão adicionadas aqui dinamicamente -->
+            </ul>
+        </div>
+        
+        <p class="text-center text-gray-500 text-sm">
+            Clique em uma tarefa para marcar como concluída. Passe o mouse para ver opções.
+        </p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Elementos do DOM
+            const inputTarefa = document.getElementById('novaTarefa');
+            const btnAdicionar = document.getElementById('btnAdicionar');
+            const btnLimpar = document.getElementById('btnLimpar');
+            const listaTarefas = document.getElementById('listaTarefas');
+            const contador = document.getElementById('contador');
+            
+            // Carregar tarefas do localStorage ao iniciar
+            let tarefas = JSON.parse(localStorage.getItem('tarefas')) || [];
+            
+            // Atualizar a lista e o contador
+            function atualizarLista() {
+                listaTarefas.innerHTML = '';
+                
+                tarefas.forEach((tarefa, index) => {
+                    const li = document.createElement('li');
+                    li.className = 'tarefa-item bg-gray-50 p-3 rounded-lg flex justify-between items-center';
+                    
+                    // Adiciona classe se a tarefa estiver concluída
+                    if (tarefa.concluida) {
+                        li.classList.add('tarefa-concluida');
+                    }
+                    
+                    li.innerHTML = `
+                        <span class="flex-grow cursor-pointer">${tarefa.texto}</span>
+                        <div class="opcoes opacity-0 hover:opacity-100 transition-opacity duration-200">
+                            <button class="editar-btn text-yellow-500 hover:text-yellow-700 mr-2" data-index="${index}">
+                                 ✏️
+                            </button>
+                            <button class="excluir-btn text-red-500 hover:text-red-700" data-index="${index}">
+                                ️
+                            </button>
+                        </div>
+                    `;
+                    
+                    // Marcar/desmarcar como concluída
+                    li.querySelector('span').addEventListener('click', () => {
+                        tarefas[index].concluida = !tarefas[index].concluida;
+                        salvarTarefas();
+                        atualizarLista();
+                    });
+                    
+                    listaTarefas.appendChild(li);
+                });
+                
+                // Atualizar contador
+                const total = tarefas.length;
+                const concluidas = tarefas.filter(t => t.concluida).length;
+                contador.textContent = `${concluidas}/${total} tarefas concluídas`;
+            }
+            
+            // Salvar tarefas no localStorage
+            function salvarTarefas() {
+                localStorage.setItem('tarefas', JSON.stringify(tarefas));
+            }
+            
+            // Adicionar nova tarefa
+            btnAdicionar.addEventListener('click', () => {
+                const texto = inputTarefa.value.trim();
+                if (texto) {
+                    tarefas.push({ texto, concluida: false });
+                    salvarTarefas();
+                    inputTarefa.value = '';
+                    atualizarLista();
+                }
+            });
+            
+            // Adicionar com Enter
+            inputTarefa.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    btnAdicionar.click();
+                }
+            });
+            
+            // Limpar todas as tarefas
+            btnLimpar.addEventListener('click', () => {
+                if (confirm('Tem certeza que deseja limpar todas as tarefas?')) {
+                    tarefas = [];
+                    salvarTarefas();
+                    atualizarLista();
+                }
+            });
+            
+            // Delegar eventos para os botões de editar e excluir
+            listaTarefas.addEventListener('click', (e) => {
+                // Editar tarefa
+                if (e.target.classList.contains('editar-btn')) {
+                    const index = e.target.getAttribute('data-index');
+                    const novaTarefa = prompt('Editar tarefa:', tarefas[index].texto);
+                    if (novaTarefa !== null && novaTarefa.trim() !== '') {
+                        tarefas[index].texto = novaTarefa.trim();
+                        salvarTarefas();
+                        atualizarLista();
+                    }
+                }
+                
+                // Excluir tarefa
+                if (e.target.classList.contains('excluir-btn')) {
+                    const index = e.target.getAttribute('data-index');
+                    if (confirm('Tem certeza que deseja excluir esta tarefa?')) {
+                        tarefas.splice(index, 1);
+                        salvarTarefas();
+                        atualizarLista();
+                    }
+                }
+            });
+            
+            // Carregar a lista inicial
+            atualizarLista();
+        });
+    </script>
+<p style="border-radius: 8px; text-align: center; font-size: 12px; color: #fff; margin-top: 16px;position: fixed; left: 8px; bottom: 8px; z-index: 10; background: rgba(0, 0, 0, 0.8); padding: 4px 8px;">Made with <img src="https://enzostvs-deepsite.hf.space/logo.svg" alt="DeepSite Logo" style="width: 16px; height: 16px; vertical-align: middle;display:inline-block;margin-right:3px;filter:brightness(0) invert(1);"><a href="https://enzostvs-deepsite.hf.space" style="color: #fff;text-decoration: underline;" target="_blank" >DeepSite</a> - 🧬 <a href="https://enzostvs-deepsite.hf.space?remix=Kadojimo/atividade-01-full-stack" style="color: #fff;text-decoration: underline;" target="_blank" >Remix</a></p></body>
+</html>
